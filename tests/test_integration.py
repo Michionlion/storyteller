@@ -21,7 +21,7 @@ API_KEY = os.environ.get("STORYTELLER_API_KEY", "local")
 
 # Skip unless STORYTELLER_INTEGRATION is explicitly set to a non-zero value
 pytestmark = pytest.mark.skipif(
-    os.environ.get("STORYTELLER_INTEGRATION", "0") in ("0", "", "false", "no"),
+    os.environ.get("STORYTELLER_INTEGRATION", "0").strip().lower() in ("0", "", "false", "no"),
     reason="Set STORYTELLER_INTEGRATION=1 to run integration tests",
 )
 

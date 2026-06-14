@@ -101,13 +101,20 @@ class AIClient:
             except json.JSONDecodeError:
                 pass
 
-        # 4. Raw JSON object or array anywhere in the text
-        for pattern in (r"(\[.*\])", r"(\{.*\})"):
-            m = re.search(pattern, stripped, re.DOTALL)
-            if m:
+        # 4. Scan for raw JSON objects/arrays by trying raw_decode from each
+        #    opening bracket position — more robust than greedy regex which can
+        #    over-match across multiple JSON-looking segments.
+        decoder = json.JSONDecoder()
+        for start_char in ("[", "{"):
+            idx = 0
+            while True:
+                pos = stripped.find(start_char, idx)
+                if pos == -1:
+                    break
                 try:
-                    return json.loads(m.group(1))
+                    obj, _ = decoder.raw_decode(stripped, pos)
+                    return obj
                 except json.JSONDecodeError:
-                    continue
+                    idx = pos + 1
 
         raise ValueError(f"Could not extract JSON from response:\n{content[:500]}")

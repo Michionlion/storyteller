@@ -200,7 +200,7 @@ def stage_write_chapters(
 def stage_export(project: StoryProject, output_dir: Path) -> Path:
     print("\n[Stage 4] Exporting story …")
     bible = project.bible
-    safe_title = "".join(c if c.isalnum() or c in " _-" else "_" for c in bible.title).strip()
+    safe_title = "".join(c if c.isalnum() or c in " _-" else "_" for c in bible.title).strip() or "untitled_story"
     story_dir = output_dir / safe_title
     story_dir.mkdir(parents=True, exist_ok=True)
     story_path = story_dir / "story.md"
@@ -311,7 +311,7 @@ def main() -> None:
     if project is None:
         bible = stage_generate_ideas(generator, output_dir / "_pending_project.json", args.seed)
         project = StoryProject(bible=bible)
-        safe_title = "".join(c if c.isalnum() or c in " _-" else "_" for c in bible.title).strip()
+        safe_title = "".join(c if c.isalnum() or c in " _-" else "_" for c in bible.title).strip() or "untitled_story"
         story_dir = output_dir / safe_title
         story_dir.mkdir(parents=True, exist_ok=True)
         project_path = story_dir / "project.json"
