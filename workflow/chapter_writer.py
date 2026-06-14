@@ -1,13 +1,8 @@
-from pathlib import Path
-
 from models.chapter import ChapterOutline
 from models.project import StoryProject
 from workflow.ai_client import AIClient
 from workflow.context_manager import ContextManager
-
-
-def _load_prompt(name: str) -> str:
-    return (Path(__file__).parent.parent / "prompts" / f"{name}.md").read_text(encoding="utf-8").strip()
+from workflow.prompts import load_prompt
 
 
 class ChapterWriter:
@@ -16,7 +11,7 @@ class ChapterWriter:
     def __init__(self, client: AIClient, context_manager: ContextManager):
         self.client = client
         self.ctx = context_manager
-        self._write_prompt = _load_prompt("chapter_writing")
+        self._write_prompt = load_prompt("chapter_writing")
 
     def write(self, project: StoryProject, outline: ChapterOutline) -> str:
         """Generate chapter prose. Returns the raw text."""

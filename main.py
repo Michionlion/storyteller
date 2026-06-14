@@ -188,6 +188,8 @@ def stage_write_chapters(
             revision_count=revision_count,
             final=True,
         )
+        # Replace any existing entry for this outline number (resume-safe)
+        project.chapters = [ch for ch in project.chapters if ch.outline.number != outline.number]
         project.chapters.append(chapter)
         project.save(project_path)
         print(f"  Saved chapter {outline.number}.")

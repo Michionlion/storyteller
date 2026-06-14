@@ -1,13 +1,8 @@
-from pathlib import Path
-
 from models.chapter import ChapterOutline, Critique
 from models.project import StoryProject
 from workflow.ai_client import AIClient
 from workflow.context_manager import ContextManager
-
-
-def _load_prompt(name: str) -> str:
-    return (Path(__file__).parent.parent / "prompts" / f"{name}.md").read_text(encoding="utf-8").strip()
+from workflow.prompts import load_prompt
 
 
 class ChapterCritic:
@@ -17,8 +12,8 @@ class ChapterCritic:
         self.client = client
         self.ctx = context_manager
         self.min_score = min_score
-        self._critique_prompt = _load_prompt("chapter_critique")
-        self._rewrite_prompt = _load_prompt("chapter_rewrite")
+        self._critique_prompt = load_prompt("chapter_critique")
+        self._rewrite_prompt = load_prompt("chapter_rewrite")
 
     def critique(self, content: str, project: StoryProject, outline: ChapterOutline) -> Critique:
         """Run critique and return a Critique object."""

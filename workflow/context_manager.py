@@ -9,9 +9,9 @@ class ContextManager:
     def __init__(self, client: AIClient, context_limit: int = 24_000):
         self.client = client
         self.context_limit = context_limit
-        # Reserve headroom for the model's output
-        self._output_reserve = 6_000  # tokens reserved for generation
-        self._input_budget = context_limit - self._output_reserve
+        # Reserve ~25% for output, clamped to [2k, 8k] tokens
+        self._output_reserve = max(2_000, min(8_000, context_limit // 4))
+        self._input_budget = max(0, context_limit - self._output_reserve)
 
     # -------------------------------------------------------------------------
     # Budget helpers

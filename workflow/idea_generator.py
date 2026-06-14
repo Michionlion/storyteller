@@ -1,12 +1,8 @@
-from pathlib import Path
 from typing import List, Optional
 
 from models.story_bible import Character, StoryBible, WorldDetail
 from workflow.ai_client import AIClient
-
-
-def _load_prompt(name: str) -> str:
-    return (Path(__file__).parent.parent / "prompts" / f"{name}.md").read_text(encoding="utf-8").strip()
+from workflow.prompts import load_prompt
 
 
 class IdeaGenerator:
@@ -14,7 +10,7 @@ class IdeaGenerator:
 
     def __init__(self, client: AIClient):
         self.client = client
-        self._prompt = _load_prompt("idea_generation")
+        self._prompt = load_prompt("idea_generation")
 
     def generate(self, seed: Optional[str] = None) -> List[StoryBible]:
         system = (

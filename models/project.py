@@ -80,8 +80,8 @@ class StoryProject(BaseModel):
         return None
 
     def is_complete(self) -> bool:
-        return (
-            len(self.chapter_outlines) > 0
-            and all(ch.final for ch in self.chapters)
-            and len(self.chapters) == len(self.chapter_outlines)
-        )
+        if not self.chapter_outlines:
+            return False
+        outline_numbers = {o.number for o in self.chapter_outlines}
+        final_numbers = {ch.outline.number for ch in self.chapters if ch.final}
+        return outline_numbers == final_numbers
