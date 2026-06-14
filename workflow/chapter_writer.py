@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from models.chapter import Chapter, ChapterOutline
+from models.chapter import ChapterOutline
 from models.project import StoryProject
 from workflow.ai_client import AIClient
 from workflow.context_manager import ContextManager

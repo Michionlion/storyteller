@@ -1,7 +1,7 @@
 import json
 import re
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 from openai import OpenAI
 
@@ -32,12 +32,12 @@ class AIClient:
         user: str,
         max_tokens: int = 4096,
         expect_json: bool = True,
-    ) -> Dict[str, Any] | str:
-        """Call the LLM and return parsed JSON or raw text.
+    ) -> Any:
+        """Call the LLM and return parsed JSON (dict or list) or raw text (str).
 
         If `expect_json` is True, attempts JSON extraction from the response.
-        Returns a dict on success or raises ValueError if JSON is expected but
-        cannot be parsed after all retries.
+        Returns a dict or list on success, or raises ValueError if JSON is
+        expected but cannot be parsed after all retries.
         If `expect_json` is False, returns raw string content.
         """
         content = self._call_with_retry(system, user, max_tokens)
@@ -74,7 +74,7 @@ class AIClient:
                     time.sleep(2 ** attempt)  # 1s, 2s
         raise RuntimeError(f"LLM call failed after 3 attempts: {last_exc}") from last_exc
 
-    def _extract_json(self, content: str) -> Dict[str, Any]:
+    def _extract_json(self, content: str) -> Any:
         # 1. Prefer fenced ```json ... ``` blocks
         m = re.search(r"```json\s*(.*?)\s*```", content, re.DOTALL)
         if m:

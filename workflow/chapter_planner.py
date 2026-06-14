@@ -45,9 +45,9 @@ class ChapterPlanner:
         for i, item in enumerate(raw, 1):
             outlines.append(_parse_outline(item, default_number=i))
 
-        # Validate chapter count matches bible
+        # Reject wildly wrong counts; callers should reconcile small differences
         expected = bible.chapter_count
-        if abs(len(outlines) - expected) > 2:
+        if abs(len(outlines) - expected) > 3:
             raise ValueError(
                 f"Got {len(outlines)} chapters but bible specifies {expected}. "
                 "Try regenerating."

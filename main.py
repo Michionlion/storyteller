@@ -96,6 +96,14 @@ def stage_plan_chapters(
     print(f"\n[Stage 2] Planning {project.bible.chapter_count} chapters …")
     outlines = planner.plan(project.bible)
     project.chapter_outlines = outlines
+    # Reconcile so is_complete() checks against the actual outline count
+    if len(outlines) != project.bible.chapter_count:
+        print(
+            f"  Note: model returned {len(outlines)} chapters "
+            f"(bible specified {project.bible.chapter_count}). "
+            "Using actual count."
+        )
+        project.bible.chapter_count = len(outlines)
 
     print(f"\n  Chapter outline ({len(outlines)} chapters):")
     for o in outlines:

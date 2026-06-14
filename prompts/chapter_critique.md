@@ -28,7 +28,7 @@ Scoring rules (all scores 1-10):
 - character_score: Do the characters speak and act in ways consistent with their description, motivation, and voice_notes?
 - prose_score: Is the writing vivid, specific, and free of telling-not-showing? Is pacing appropriate?
 - overall_score: Weighted average — consistency and plot are most important.
-- passes: Set to true if overall_score >= PASS_THRESHOLD, false otherwise.
+- passes: Set to true if overall_score meets or exceeds the passing threshold (provided below), false otherwise.
 
 Requirements:
 - strengths must have 2-4 entries.
@@ -37,5 +37,3 @@ Requirements:
 - If a key_event from the outline is missing from the chapter, that is a major weakness.
 - If a character acts out of character per the bible, that is a major weakness.
 - Wrap the JSON in ```json ... ``` fences.
-
-PASS_THRESHOLD is 7.0.

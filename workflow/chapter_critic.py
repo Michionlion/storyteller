@@ -1,7 +1,6 @@
 from pathlib import Path
-from typing import Tuple
 
-from models.chapter import Chapter, ChapterOutline, Critique
+from models.chapter import ChapterOutline, Critique
 from models.project import StoryProject
 from workflow.ai_client import AIClient
 from workflow.context_manager import ContextManager
@@ -20,14 +19,11 @@ class ChapterCritic:
         self.min_score = min_score
         self._critique_prompt = _load_prompt("chapter_critique")
         self._rewrite_prompt = _load_prompt("chapter_rewrite")
-        # Patch the threshold into the critique prompt so the model knows it
-        self._critique_prompt = self._critique_prompt.replace(
-            "PASS_THRESHOLD", str(self.min_score)
-        )
 
     def critique(self, content: str, project: StoryProject, outline: ChapterOutline) -> Critique:
         """Run critique and return a Critique object."""
-        system, user = self.ctx.build_critique_prompt(content, project, outline, self._critique_prompt)
+        prompt = self._critique_prompt + f"\n\nThe passing threshold is {self.min_score}."
+        system, user = self.ctx.build_critique_prompt(content, project, outline, prompt)
         raw = self.client.generate(system=system, user=user, max_tokens=1024, expect_json=True)
         return _parse_critique(raw, self.min_score)
 

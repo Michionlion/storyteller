@@ -19,9 +19,9 @@ BASE_URL = os.environ.get("STORYTELLER_BASE_URL", "http://localhost:8080/v1")
 MODEL = os.environ.get("STORYTELLER_MODEL", "local")
 API_KEY = os.environ.get("STORYTELLER_API_KEY", "local")
 
-# Skip entire module if STORYTELLER_INTEGRATION env var is not set
+# Skip unless STORYTELLER_INTEGRATION is explicitly set to a non-zero value
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("STORYTELLER_INTEGRATION"),
+    os.environ.get("STORYTELLER_INTEGRATION", "0") in ("0", "", "false", "no"),
     reason="Set STORYTELLER_INTEGRATION=1 to run integration tests",
 )
 

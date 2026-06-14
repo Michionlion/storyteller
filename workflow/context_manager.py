@@ -1,15 +1,6 @@
-from pathlib import Path
-from typing import Optional
-
-from models.story_bible import StoryBible
 from models.chapter import ChapterOutline
 from models.project import StoryProject
 from workflow.ai_client import AIClient
-
-
-def _load_prompt(name: str) -> str:
-    path = Path(__file__).parent.parent / "prompts" / f"{name}.md"
-    return path.read_text(encoding="utf-8").strip()
 
 
 class ContextManager:
@@ -56,8 +47,14 @@ class ContextManager:
         outline_block = outline.as_prompt_block()
         ending_block = project.get_last_chapter_ending(outline.number)
 
+        system = (
+            "You are a skilled fiction writer. Write immersive, detailed prose. "
+            "Follow the story bible and chapter outline exactly. "
+            "Do not add a chapter heading or number — begin with the prose directly."
+        )
+
         summary_budget = self.available_for_summaries(
-            system="",
+            system=system,
             instruction=prompt_template,
             bible_block=bible_block,
             outline_block=outline_block,
@@ -65,12 +62,6 @@ class ContextManager:
         )
 
         summaries_block = project.get_previous_summaries(outline.number, summary_budget)
-
-        system = (
-            "You are a skilled fiction writer. Write immersive, detailed prose. "
-            "Follow the story bible and chapter outline exactly. "
-            "Do not add a chapter heading or number — begin with the prose directly."
-        )
 
         user_parts = [
             "=== STORY BIBLE ===",
@@ -131,20 +122,20 @@ class ContextManager:
         outline_block = outline.as_prompt_block()
         ending_block = project.get_last_chapter_ending(outline.number)
 
+        system = (
+            "You are a skilled fiction writer revising a chapter. "
+            "Address every weakness and suggestion from the critique. "
+            "Keep what the critique praised. Stay true to the story bible and outline."
+        )
+
         summary_budget = self.available_for_summaries(
-            system="",
+            system=system,
             instruction=prompt_template,
             bible_block=bible_block,
             outline_block=outline_block,
             extra=chapter_content + critique_block + ending_block,
         )
         summaries_block = project.get_previous_summaries(outline.number, summary_budget)
-
-        system = (
-            "You are a skilled fiction writer revising a chapter. "
-            "Address every weakness and suggestion from the critique. "
-            "Keep what the critique praised. Stay true to the story bible and outline."
-        )
         user_parts = [
             "=== STORY BIBLE ===",
             bible_block,
