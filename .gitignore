@@ -51,4 +51,5 @@ Thumbs.db
 *.json
 *.md
 !README.md
+!PLAN.md
 !prompts/*.md

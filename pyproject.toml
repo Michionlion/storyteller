@@ -1,18 +1,23 @@
 [project]
 name = "storyteller"
-version = "0.1.0"
-description = "Add your description here"
+version = "0.2.0"
+description = "Automated AI story generation harness for local LLMs"
 readme = "README.md"
 authors = [
     { name = "Michionlion", email = "michionlion@gmail.com" }
 ]
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = [
     "openai>=2.30.0",
     "pydantic>=2.12.5",
-    "pytest>=9.0.2",
-    "streamlit>=1.56.0",
 ]
+
+[project.scripts]
+storyteller = "main:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
 
 [build-system]
 requires = ["hatchling"]

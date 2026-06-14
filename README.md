@@ -1,136 +1,154 @@
-# storyteller
+# Storyteller
 
-A minimal AI story writing tool for rapid prototyping.
+Automated AI story generation harness for local LLMs.
 
-## 🚀 Quick Start
+## What it does
+
+1. **Generates 3 distinct story bibles** — each a complete narrative blueprint with world details, characters, conflict, themes, and chapter structure
+2. **You pick one** — view summaries and select the idea you like
+3. **Plans the chapters** — AI breaks the chosen bible into a detailed chapter-by-chapter outline
+4. **Writes the story** — iteratively generates each chapter, then critiques and rewrites it until it meets quality standards
+5. **Exports the result** — saves the complete story as a markdown file
+
+Designed for small local models (12B–31B dense, e.g. Llama, Mistral, Qwen) served via any OpenAI-compatible endpoint. All prompts are structured, explicit, and optimised for models that don't handle complex multi-step reasoning in a single call.
+
+---
+
+## Quick Start
 
 ```bash
 # Install dependencies
-pip install streamlit openai pydantic
+pip install openai pydantic
 
-# Set your OpenAI API key
-export OPENAI_API_KEY="sk-..."
+# Run against a local llama.cpp / ollama / LM Studio server
+python main.py --model your-model-name --base-url http://localhost:8080/v1
 
-# Run the app
-streamlit run storyteller.py
+# With a theme seed
+python main.py --model your-model-name --seed "a spy thriller in a city that never sleeps"
+
+# Resume an interrupted run
+python main.py --model your-model-name --load output/MyStory/project.json
 ```
 
-## 📁 Project Structure
+---
+
+## Usage
+
+```
+python main.py [OPTIONS]
+
+Required:
+  --model TEXT          Model name as accepted by your API endpoint
+
+Optional:
+  --base-url TEXT       API base URL [default: http://localhost:8080/v1]
+  --api-key TEXT        API key [default: local]
+  --seed TEXT           Story seed or theme (inspires but doesn't constrain the ideas)
+  --load PATH           Resume from an existing project JSON
+  --output DIR          Output directory [default: ./output]
+  --min-score FLOAT     Minimum critique score (1-10) to accept a chapter [default: 7.0]
+  --max-rewrites INT    Max rewrites per chapter before accepting anyway [default: 2]
+  --temperature FLOAT   Generation temperature [default: 0.8]
+  --context-limit INT   Token budget for context window [default: 24000]
+  --no-critique         Skip the critique/rewrite loop entirely
+```
+
+---
+
+## How the context window is managed
+
+The harness targets a ~24k combined input+output token window. Budgets per call:
+
+| Component | Approx. tokens |
+|-----------|---------------|
+| System message | 200 |
+| Prompt instructions | 500 |
+| Story bible (compact) | 800–1200 |
+| Chapter outline | 300–500 |
+| Previous chapter summaries (rolling) | 150–200 each |
+| **Input total** | 12–16k |
+| **Chapter output** | 4–8k (1000–2000 words) |
+| Safety buffer | 2k |
+
+Older chapter summaries are dropped first as the story grows. The story bible is always included in full.
+
+---
+
+## Project structure
 
 ```
 storyteller/
-├── storyteller.py      # Main application (single file)
-├── prompts/            # Editable prompt templates
-│   ├── concept.md     # AI concept generation
-│   ├── beat.md        # AI prose generation
-│   └── critique.md    # AI critique generation
-├── .streamlit/         # Streamlit configuration
-│   ├── config.toml    # Theme and settings
-│   └── secrets.toml   # API key secrets (edit locally)
-├── tests/              # Test suite
-│   └── test_storyteller.py
-├── requirements.txt
-└── README.md
+├── main.py                     # CLI entry point and workflow orchestrator
+├── workflow/
+│   ├── ai_client.py            # LLM interface with robust JSON extraction
+│   ├── context_manager.py      # Token-budget management & prompt assembly
+│   ├── idea_generator.py       # Stage 1 — generate 3 story bibles
+│   ├── chapter_planner.py      # Stage 2 — outline all chapters
+│   ├── chapter_writer.py       # Stage 3 — write individual chapters
+│   └── chapter_critic.py       # Stage 4 — critique and rewrite chapters
+├── models/
+│   ├── story_bible.py          # StoryBible, Character, WorldDetail
+│   ├── chapter.py              # ChapterOutline, Critique, Chapter
+│   └── project.py              # StoryProject (save/load, context helpers)
+├── prompts/
+│   ├── idea_generation.md      # Prompt: generate 3 story bibles
+│   ├── chapter_planning.md     # Prompt: outline all chapters
+│   ├── chapter_writing.md      # Prompt: write one chapter
+│   ├── chapter_critique.md     # Prompt: critique a chapter
+│   └── chapter_rewrite.md      # Prompt: rewrite from critique
+├── legacy/                     # Original Streamlit app (archived)
+├── tests/
+│   ├── test_models.py          # Pydantic model unit tests
+│   ├── test_ai_client.py       # JSON extraction and retry tests
+│   └── test_integration.py     # End-to-end test (requires live LLM)
+├── PLAN.md                     # Development plan and architecture notes
+└── pyproject.toml
 ```
 
-## 🎯 Design Goals
+---
 
-- **One file** - Single-file application for simplicity
-- **Minimal dependencies** - Only Streamlit, OpenAI, Pydantic
-- **In-memory storage** - No database, session state based
-- **Direct AI workflow** - Exposes the AI generation pipeline
-- **Testable** - Full pytest test suite
+## Output
 
-## 🧪 Testing
+Each story is saved to `output/<Story Title>/`:
+
+```
+output/
+└── The Glass Archive/
+    ├── project.json    # Full project state (resume-safe)
+    └── story.md        # Complete story in markdown
+```
+
+The `project.json` file is written after every chapter, so if the run is interrupted it can be resumed with `--load`.
+
+---
+
+## Customising prompts
+
+All prompts are in `prompts/` as plain markdown files. Edit them directly to change the AI's instructions for any stage. Changes take effect immediately on the next run — no code changes needed.
+
+The prompts are written for small models and follow these principles:
+- One task per prompt
+- Explicit JSON schema with field descriptions
+- Clear word-count and format constraints
+- Simple, unambiguous English
+
+---
+
+## Testing
 
 ```bash
-# Run tests
-pytest tests/ -v
+# Unit tests (no LLM required)
+pytest tests/test_models.py tests/test_ai_client.py -v
 
-# Run with coverage
-pytest tests/ --cov=storyteller --cov-report=html
+# Integration tests (requires a running local LLM)
+STORYTELLER_INTEGRATION=1 \
+STORYTELLER_BASE_URL=http://localhost:8080/v1 \
+STORYTELLER_MODEL=your-model \
+pytest tests/test_integration.py -v -s
 ```
 
-## 🔧 Customization
+---
 
-### Edit Prompts
+## Development
 
-Edit the prompt files in `prompts/` to change AI behavior:
-
-- **`prompts/concept.md`** - Controls how the AI generates story concepts
-- **`prompts/beat.md`** - Controls how the AI writes prose for story beats
-- **`prompts/critique.md`** - Controls how the AI critiques and reviews prose
-
-The prompts are loaded automatically at runtime. Simply save changes and refresh the app.
-
-### Streamlit Configuration
-
-Edit `.streamlit/config.toml` to customize the UI theme and server settings.
-
-## 📝 Workflow
-
-### Basic Workflow (No Critique)
-
-1. **Enter a seed idea** - A single sentence or phrase
-2. **Generate Concept** - AI expands it into genre, setting, characters, conflict
-3. **Generate Beats** - Add beat titles and AI writes immersive prose
-4. **Add Facts** - Track narrative details for continuity (e.g., character traits, world rules)
-5. **View Full Story** - See all beats compiled together
-6. **Export** - Download your project as JSON
-
-### Critique Loop Workflow (Recommended for Quality)
-
-1. **Enable critique mode** - Toggle the "Enable critique loop" checkbox
-2. **Generate beats** - AI writes initial drafts as usual
-3. **Generate critique** - AI analyzes each beat and provides structured feedback
-4. **Focus areas** - Specify what you want to improve (e.g., "add more sensory details")
-5. **Improve beat** - AI rewrites based on critique + your focus areas
-6. **Repeat** - Generate new critiques and improvements until satisfied
-7. **Add facts** - Track narrative details for continuity
-8. **View/Export** - Finalize and export your improved story
-
-## 🔄 The Critique Loop
-
-The critique loop is a powerful feature for iterative improvement:
-
-```
-Initial Draft → Generate Critique → Focus Areas → Improve Beat → Repeat
-```
-
-**Benefits:**
-- Catch issues early before writing more
-- Focus improvements on specific weaknesses
-- Track the evolution of your writing
-- Maintain continuity across revisions
-
-### 📌 Preserving Key Elements with Pinned Passages
-
-When refining prose, you may have specific phrases, character names, or important details that must remain unchanged. The **pinned passages** feature lets you preserve these elements:
-
-1. **Pin important text** - After generating a beat, add text to the "Preserve These Passages" section
-2. **Specify purpose** - Optionally explain why the passage is important (e.g., "character name", "key setting detail")
-3. **Improve with safety** - When you improve the beat, the AI will preserve all pinned passages
-
-**Example Flow:**
-```
-Original: "Elena stepped into the forest, her sword gleaming"
-Pinned: "Elena" (Purpose: Main character name)
-Improved: "Elena stepped into the whispering forest, her silver sword catching the moonlight"
-```
-
-## 🛠️ Development
-
-```bash
-# Install development dependencies
-pip install pytest pytest-cov
-
-# Run linter
-ruff check .
-
-# Format code
-ruff format .
-```
-
-## 📝 License
-
-MIT License
+See `PLAN.md` for the full architecture document and implementation checklist.
