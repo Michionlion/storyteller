@@ -1,42 +1,56 @@
-import pytest
-import sys
+"""Integration test — requires a live local LLM server.
+
+Run with: STORYTELLER_INTEGRATION=1 pytest tests/test_integration.py -v -s
+
+Configure the endpoint via environment variables:
+  STORYTELLER_BASE_URL   (default: http://localhost:8080/v1)
+  STORYTELLER_MODEL      (default: local)
+  STORYTELLER_API_KEY    (default: local)
+"""
 import os
+import pytest
 
-# Add the root directory to sys.path to ensure 'storyteller' is found
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from models.story_bible import StoryBible
+from workflow.ai_client import AIClient
+from workflow.idea_generator import IdeaGenerator
 
-try:
-    from storyteller import Storyteller
-except ImportError:
-    try:
-        from src.storyteller.storyteller import Storyteller
-    except ImportError:
-        raise ImportError("Could not find 'storyteller' module.")
 
-@pytest.fixture
-def real_storyteller():
-    """Provides a Storyteller instance connected to the local LLM server."""
-    st = Storyteller(
-        api_key="not-needed", 
-        base_url="http://100.91.59.1:8080/v1", 
-        model_name="gemma4-26B-A4B-long"
+BASE_URL = os.environ.get("STORYTELLER_BASE_URL", "http://localhost:8080/v1")
+MODEL = os.environ.get("STORYTELLER_MODEL", "local")
+API_KEY = os.environ.get("STORYTELLER_API_KEY", "local")
+
+# Skip unless STORYTELLER_INTEGRATION is explicitly set to a non-zero value
+pytestmark = pytest.mark.skipif(
+    os.environ.get("STORYTELLER_INTEGRATION", "0").strip().lower() in ("0", "", "false", "no"),
+    reason="Set STORYTELLER_INTEGRATION=1 to run integration tests",
+)
+
+
+@pytest.fixture(scope="module")
+def client():
+    return AIClient(model=MODEL, base_url=BASE_URL, api_key=API_KEY, temperature=0.7)
+
+
+def test_ai_client_basic_call(client):
+    """Verify the API endpoint responds."""
+    result = client.generate(
+        system="You are a helpful assistant.",
+        user="Say 'hello' and nothing else.",
+        max_tokens=20,
+        expect_json=False,
     )
-    return st
+    assert isinstance(result, str)
+    assert len(result) > 0
 
-def test_ai_connection_smoke_test(real_storyteller):
-    """
-    A very fast smoke test to ensure the Storyteller can 
-    successfully communicate with the local LLM server.
-    """
-    st = real_storyteller
-    seed = "Quick test"
-    
-    # We only run ONE call to keep it under 30-60 seconds
-    concept_response = st.generate_concept(seed)
-    
-    assert "concept" in concept_response
-    assert len(concept_response["concept"]) > 0
-    print("\n✅ AI Connection Smoke Test Passed!")
 
-if __name__ == "__main__":
-    pytest.main([__file__])
+def test_idea_generator_returns_three_bibles(client):
+    """Verify IdeaGenerator produces 3 valid StoryBible objects."""
+    generator = IdeaGenerator(client=client)
+    bibles = generator.generate(seed="a detective story in a haunted city")
+    assert len(bibles) == 3
+    for bible in bibles:
+        assert isinstance(bible, StoryBible)
+        assert len(bible.title) > 0
+        assert len(bible.logline) > 0
+        assert len(bible.characters) >= 2
+        assert 8 <= bible.chapter_count <= 12
