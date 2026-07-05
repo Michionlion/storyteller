@@ -52,4 +52,5 @@ Thumbs.db
 *.md
 !README.md
 !PLAN.md
+!CRITIQUE.md
 !prompts/*.md
